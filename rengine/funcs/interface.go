@@ -84,8 +84,8 @@ var DbType = reflect.TypeOf((*IDb)(nil)).Elem()
 
 const (
 	True       = "1"
-	False      = string(0)
-	DELIMIT    = string(30)
+	False      = "\x00"
+	DELIMIT    = "\x1e"
 	DayType    = 'd'
 	SecondType = 's'
 	DAY        = 86400

@@ -21,7 +21,7 @@ func TestGetDayInt(t *testing.T) {
 	}{
 		{
 			"191210",
-			18211,
+			18240,
 		},
 	}
 	for i, c := range cases {

@@ -7,14 +7,14 @@ import (
 )
 
 func TestInit(t *testing.T) {
-	e := NewExecEngine("test", false)
+	e := NewExecEngine("testinit", false)
 	rules := `and(
         eq(getSrc('isnew') , '1') ,
         neq(getSrc('openid') , '') ,
         eq(getSrc('source') , 'android') ,
         neq(getSrc('cbinlm') , '') ,
         neq(getSrc('crootmod') , '') ,
-        aa(getSrc('cmf') , '')
+        eq(getSrc('cmf') , '')
     )
 `
 	pr, err := NewPrule(e, []byte(rules))
@@ -25,13 +25,13 @@ func TestInit(t *testing.T) {
 	}
 }
 func TestNewPrule(t *testing.T) {
-	e := NewExecEngine("test", false)
+	e := NewExecEngine("testnewprule", false)
 	cases := []struct {
 		rule     string
 		hasError bool
 	}{
 		{rule: `StoreAppendList(concat('id_key' , getSrc('cid')),getSrc('cmf')   '')`, hasError: true},
-		{rule: `StoreAppendList(concat('id_key' , getSrc('cid')),getSrc('cmf'),'')`, hasError: false},
+		{rule: `StoreAppendList(concat('id_key' , getSrc('cid')),getSrc('cmf'))`, hasError: false},
 		{rule: `and(
 					eq(left(getSrc('timestamp'), '10'), todate(dtToUnix(''))),
 					gte(getSrc('level') , '6'),

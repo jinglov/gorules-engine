@@ -1,6 +1,7 @@
 package db
 
 import (
+	"fmt"
 	"github.com/jinglov/gomisc/drivers"
 	"strconv"
 	"testing"
@@ -10,13 +11,15 @@ import (
 var cfg DBConf
 
 func init() {
-	cfg.Redis, _ = drivers.NewRedis(nil, "test", "192.168.57.3", "", 6379, 1)
+	cfg.Redis, _ = drivers.NewRedis(nil, "test", "127.0.0.1", "", 6379, 1)
 	cfg.PipeBatch = 10
 	cfg.PipeProcess = 1
 	GetDb("redis").(*Redis).conn = cfg.Redis
 }
 
 func TestRedisP_AppendList(t *testing.T) {
+	GetDb("redis").(*Redis).conn = cfg.Redis
+	prefix := fmt.Sprintf("gorules-test:%s:%d:", t.Name(), time.Now().UnixNano())
 	cases := []struct {
 		key   string
 		value string
@@ -32,9 +35,9 @@ func TestRedisP_AppendList(t *testing.T) {
 	for i, c := range cases {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			GetDb("redisp").Init(cfg)
-			GetDb("redisp").AppendList(c.key, c.value, c.exp)
+			GetDb("redisp").AppendList(prefix+c.key, c.value, c.exp)
 			GetDb("redisp").Stop()
-			v := GetDb("redis").GetList(c.key)
+			v := GetDb("redis").GetList(prefix + c.key)
 			if len(v) != c.res {
 				t.Errorf("key:%s , want:%d , res: %s", c.key, c.res, v)
 			}
@@ -43,6 +46,8 @@ func TestRedisP_AppendList(t *testing.T) {
 }
 
 func TestRedisP_Set(t *testing.T) {
+	GetDb("redis").(*Redis).conn = cfg.Redis
+	prefix := fmt.Sprintf("gorules-test:%s:%d:", t.Name(), time.Now().UnixNano())
 	cases := []struct {
 		key   string
 		value string
@@ -56,10 +61,10 @@ func TestRedisP_Set(t *testing.T) {
 	for i, c := range cases {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			GetDb("redisp").Init(cfg)
-			GetDb("redisp").Set(c.key, c.value, c.exp)
+			GetDb("redisp").Set(prefix+c.key, c.value, c.exp)
 			GetDb("redisp").Stop()
 			time.Sleep(time.Duration(c.sleep) * time.Second)
-			v := GetDb("redis").Get(c.key)
+			v := GetDb("redis").Get(prefix + c.key)
 			if v != c.res {
 				t.Errorf("key:%s , want:%s , res: %s", c.key, c.res, v)
 			}
@@ -68,6 +73,8 @@ func TestRedisP_Set(t *testing.T) {
 }
 
 func TestRedisP_Add(t *testing.T) {
+	GetDb("redis").(*Redis).conn = cfg.Redis
+	prefix := fmt.Sprintf("gorules-test:%s:%d:", t.Name(), time.Now().UnixNano())
 	cases := []struct {
 		key   string
 		value int
@@ -82,9 +89,9 @@ func TestRedisP_Add(t *testing.T) {
 	for i, c := range cases {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			GetDb("redisp").Init(cfg)
-			GetDb("redisp").Add(c.key, c.value, c.exp)
+			GetDb("redisp").Add(prefix+c.key, c.value, c.exp)
 			GetDb("redisp").Stop()
-			vv := GetDb("redis").Get(c.key)
+			vv := GetDb("redis").Get(prefix + c.key)
 			v, _ := strconv.Atoi(vv)
 			if v != c.res {
 				t.Errorf("key:%s , want:%d , res: %d", c.key, c.res, v)

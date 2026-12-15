@@ -34,7 +34,7 @@ func TestExtractOut(t *testing.T) {
 		},
 	}
 
-	oo := NewOutputs("test", nil, nil, "", pushMapping)
+	oo := NewOutputs("test", nil, nil, "", &PushConfig{PushMapping: pushMapping})
 	for i, c := range cases {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			oo.ExtractOut(c.output)
@@ -44,7 +44,7 @@ func TestExtractOut(t *testing.T) {
 }
 
 func TestStartTop(t *testing.T) {
-	o := NewOutputs("test", nil, nil, "", pushMapping)
+	o := NewOutputs("test", nil, nil, "", &PushConfig{PushMapping: pushMapping})
 	input := channel.NewChannel("test", 10, 10, 10)
 	o.Start(input, 2)
 	o.Stop()

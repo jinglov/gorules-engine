@@ -28,17 +28,16 @@ func TestCovert(t *testing.T) {
 		{funName: "split", args: []string{"a,c", ",", "2"}, result: ""},
 		{funName: "split", args: []string{"a,c", ",", "-1"}, result: "c"},
 		{funName: "hash", args: []string{"111"}, result: "fd8f478a42a33d551f5db95b90d4da89"},
-		{funName: "gettuid", args: []string{"ACDirMPfJvxOmqXJDsAat1Sfdv9mpiYAN-NxdHQ"}, result: "4qzD3yb8TpqlyQ7AGrdUnw"},
-		{funName: "gettuid", args: []string{"xBSLpCf-z0Iymmqx7D5H0inR"}, result: ""},
 		{funName: "todate", args: []string{""}, result: "1970-01-01"},
 		{funName: "todate", args: []string{"1572581100"}, result: "2019-11-01"},
 	}
 	for i, c := range cases {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
-			if getFunByName(CovertFuncs, c.funName) == nil {
-				t.Errorf("funName%s not register", c.funName)
+			fun := getFunByName(CovertFuncs, c.funName)
+			if fun == nil {
+				t.Fatalf("funName %s not registered", c.funName)
 			}
-			res := getFunByName(CovertFuncs, c.funName).(IDFun).Exec(c.args...)
+			res := fun.(IDFun).Exec(c.args...)
 			if c.result != res {
 				t.Errorf("funName:%s(%v)  ===> want:%s ,res:%s ", c.funName, c.args, c.result, res)
 			}

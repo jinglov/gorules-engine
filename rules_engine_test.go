@@ -1,6 +1,7 @@
 package gorulles_engine
 
 import (
+	"github.com/jinglov/gomisc/drivers"
 	"github.com/jinglov/gorules-engine/datasource"
 	"github.com/jinglov/gorules-engine/db"
 	"github.com/jinglov/gorules-engine/output"
@@ -24,10 +25,15 @@ var (
 )
 
 func init() {
+	redisConn, err := drivers.NewRedisV2("127.0.0.1", 6379, 15)
+	if err != nil {
+		panic(err)
+	}
 	dbcfg := db.DBConf{
 		ListDefault:      "redis",
 		RowDefault:       "redis",
 		DuplicateDefault: "redis",
+		Redis:            redisConn,
 	}
 	db.InitDB(dbcfg)
 	dms = []*datasource.DataMapping{
@@ -35,13 +41,14 @@ func init() {
 		{Source: "k2", Destination: "dk2"},
 		{Source: "k3", Destination: "dk3"},
 	}
+	testCid := "test-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	rs = []*ruler.Rule{
 		{
 			SendTo:     "default",
 			ReasonCode: "TEST01",
 			ReasonExp:  "",
 			Filter:     "and(neq(getSrc('dk1'),'') , neq(getSrc('dk2') , ''))",
-			Cid:        "'test'",
+			Cid:        "'" + testCid + "'",
 			Data:       []string{"dk1", "dk2"},
 			Output:     []string{"dk1", "dk2"},
 			Expire:     0,
@@ -51,7 +58,7 @@ func init() {
 			ReasonCode: "TEST02",
 			ReasonExp:  "",
 			Filter:     "and(neq(getSrc('dk1'),'') , neq(getSrc('_saver1') , ''))",
-			Cid:        "'test'",
+			Cid:        "'" + testCid + "'",
 			Data:       []string{"dk1", "dk2", "_saver1"},
 			Output:     []string{"dk1"},
 			Expire:     0,
@@ -80,7 +87,10 @@ func TestGoRulesEngineSync(t *testing.T) {
 	}
 	xw.savers = saver.NewSavers(name, ss, saveEngine, execEngine)
 	xw.rules = ruler.NewRules(name, rs, ruleEngine)
-	xw.outputs = output.NewOutputs(name, oo, ruleEngine, "redis", nil)
+	xw.outputs = output.NewOutputs(name, oo, ruleEngine, "redis", &output.PushConfig{
+		PushMapping: map[string]int{},
+		PushGlobal:  map[string]int{},
+	})
 	cases := []struct {
 		timestamp int64
 		m         map[string]string

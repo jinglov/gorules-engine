@@ -17,7 +17,6 @@ type DBConf struct {
 	ListDefault      string
 	RowDefault       string
 	DuplicateDefault string
-	BloomSize        uint
 	PipeBatch        int
 	PipeProcess      int
 	Aerospike        *drivers.AsStore

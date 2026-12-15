@@ -32,11 +32,6 @@ func (as *Redis) AppendList(key, value string, exp int) int {
 	if !as.check() {
 		return 0
 	}
-	uniqKey := key + value
-	if BloomTestAndAdd(uniqKey) {
-		log.Debug("bloom test true")
-		return 0
-	}
 	res := as.conn.Client.HSetNX(key, value, 1)
 	if !res.Val() {
 		return 0
@@ -75,10 +70,6 @@ func (as *Redis) Set(key, value string, exp int) int {
 
 func (as *Redis) SetNx(key, value string, exp int) bool {
 	if !as.check() {
-		return false
-	}
-	uniqKey := key + value
-	if BloomTestAndAdd(uniqKey) {
 		return false
 	}
 	res, err := as.conn.Setnx(exp, key, value)
