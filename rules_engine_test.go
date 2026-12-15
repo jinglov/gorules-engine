@@ -4,7 +4,7 @@ import (
 	"github.com/jinglov/gomisc/drivers"
 	"github.com/jinglov/gorules-engine/datasource"
 	"github.com/jinglov/gorules-engine/db"
-	"github.com/jinglov/gorules-engine/output"
+	"github.com/jinglov/gorules-engine/processor"
 	"github.com/jinglov/gorules-engine/rengine"
 	"github.com/jinglov/gorules-engine/ruler"
 	"github.com/jinglov/gorules-engine/saver"
@@ -20,7 +20,7 @@ var (
 	dms        []*datasource.DataMapping
 	ss         []*saver.Saver
 	rs         []*ruler.Rule
-	oo         map[string]*output.OutputRule
+	oo         map[string]*processor.OutputRule
 	name       = "test"
 )
 
@@ -71,7 +71,7 @@ func init() {
 			ResDataKey: "_saver1",
 		},
 	}
-	oo = map[string]*output.OutputRule{
+	oo = map[string]*processor.OutputRule{
 		"dk1": {KeyType: "test", Exec: "getSrc('dk1')"},
 		"dk2": {KeyType: "test", Exec: "getSrc('dk2')"},
 	}
@@ -87,7 +87,7 @@ func TestGoRulesEngineSync(t *testing.T) {
 	}
 	xw.savers = saver.NewSavers(name, ss, saveEngine, execEngine)
 	xw.rules = ruler.NewRules(name, rs, ruleEngine)
-	xw.outputs = output.NewOutputs(name, oo, ruleEngine, "redis", &output.PushConfig{
+	xw.outputs = processor.NewOutputs(name, oo, ruleEngine, "redis", &processor.PushConfig{
 		PushMapping: map[string]int{},
 		PushGlobal:  map[string]int{},
 	})

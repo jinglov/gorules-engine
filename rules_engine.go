@@ -7,6 +7,7 @@ import (
 	"github.com/jinglov/gorules-engine/datasource"
 	"github.com/jinglov/gorules-engine/monitor"
 	"github.com/jinglov/gorules-engine/output"
+	"github.com/jinglov/gorules-engine/processor"
 	"github.com/jinglov/gorules-engine/rengine"
 	"github.com/jinglov/gorules-engine/ruler"
 	"github.com/jinglov/gorules-engine/saver"
@@ -21,7 +22,7 @@ type RulesEngine struct {
 	sources      *datasource.DataSources
 	savers       *saver.Savers
 	rules        *ruler.Rules
-	outputs      *output.Outputs
+	outputs      *processor.Outputs
 }
 
 func (re *RulesEngine) Exit() {
@@ -80,11 +81,11 @@ func (re *RulesEngine) StartRuler(rs []*ruler.Rule, pcnt int) int {
 	return len(re.rules.Rules)
 }
 
-func (re *RulesEngine) StartOutput(rules map[string]*output.OutputRule, dstore string, pcnt int, pushConfig *output.PushConfig) int {
+func (re *RulesEngine) StartOutput(rules map[string]*processor.OutputRule, dstore string, pcnt int, pushConfig *processor.PushConfig) int {
 	if re.outputs != nil {
 		re.outputs.Stop()
 	}
-	re.outputs = output.NewOutputs(re.name, rules, re.ruleEngine, dstore, pushConfig)
+	re.outputs = processor.NewOutputs(re.name, rules, re.ruleEngine, dstore, pushConfig)
 	re.outputs.Start(re.channel, pcnt)
 	return len(re.outputs.Rules)
 }
