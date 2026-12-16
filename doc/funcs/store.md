@@ -1,111 +1,60 @@
-### 数据库操作相关
+# 存储函数
 
-当天数据相关方法 rowKey = thedate+key 有效期一天
-----------------------------------
-#### 去重LIST增加元素
-```
-StoreAppendList(rowKey,item string) int
-```
+存储函数通过 `db.DB` 接口操作已初始化的数据库。引擎只负责调用接口，去重、原子性、过期与错误行为取决于具体 DB 实现。配置或连接存储前，不应使用依赖存储的规则。
 
-#### 去重LIST取出所有元素(output输出专用)
-```
-StoreGetList(rowKey string) []string
-```
+`NewFilterEngine` 注册读取函数；`NewExecEngine` 还注册写入函数，适合在 Saver 的 `Exec` 中使用。列表表示去重集合，列表长度是不同元素的数量；获取列表的函数使用引擎内部分隔符拼接，供输出阶段展开；`delimit` 版本返回指定分隔符连接的字符串。
 
-#### 去重LIST取出所有元素(用delimit隔开)
-```
-StoreGetListDelimit(rowKey,delimit string) string
-```
+## 当天数据
 
-#### 去重LIST取出所有元素个数
-```
-StoreGetListLen(rowKey string) int
-```
+这组函数在 key 前添加事件日期（`YYMMDD`），写入有效期为 86400 秒：
 
-#### 设置某个KEY的值
-```
-StoreSetValue(rowKey,value string) bool
-```
+| 函数 | 参数 | 作用 |
+| --- | --- | --- |
+| `storeappendlist(key, item)` | 2 | 向去重列表添加元素 |
+| `storegetlist(key)` | 1 | 获取列表 |
+| `storegetlistlen(key)` | 1 | 获取列表长度 |
+| `storegetlistdelimit(key, separator)` | 2 | 获取指定分隔符连接的列表 |
+| `storesetvalue(key, value)` | 2 | 设置值 |
+| `storesetnxvalue(key, value)` | 2 | key 不存在时设置 |
+| `storeaddvalue(key, value)` | 2 | 增加整数 |
+| `storegetvalue(key)` | 1 | 读取值 |
+| `storegetreasonlist(cid, keyType, key)` | 3 | 从存储读取该对象的原因码列表 |
 
-#### 初始化某个key的值（不覆盖已存在值）
-```
-StoreSetNxValue(rowKey,value string) bool
-```
+## 指定有效期
 
-#### 原子加指定值
-```
-StoreAddValue(rowKey string,value int) int
-```
-#### 取某个值
-```
-StoreGetValue(rowKey string)string
-```
+`exp` 格式是秒或天，例如 `'123s'`、`'10d'`；无效格式转换为 0，具体过期效果由 DB 实现决定。这组函数不自动为 key 添加日期。
 
-指定有效期数据相关方法(大于1天有效期，需注意key重复问题)  expire格式 123s 123秒，10d 10天
------------------------------------------------
+| 函数 | 参数 | 作用 |
+| --- | --- | --- |
+| `storeappendlistexp(exp, key, item)` | 3 | 向去重列表添加元素 |
+| `storegetlistexp(key)` | 1 | 获取列表 |
+| `storegetlistlenexp(key)` | 1 | 获取列表长度 |
+| `storegetlistdelimitexp(key, separator)` | 2 | 获取指定分隔符连接的列表 |
+| `storesetvalueexp(exp, key, value)` | 3 | 设置值 |
+| `storesetnxvalueexp(exp, key, value)` | 3 | key 不存在时设置 |
+| `storeaddvalueexp(exp, key, value)` | 3 | 增加整数 |
+| `storegetvalueexp(key)` | 1 | 读取值 |
 
-#### 去重LIST增加元素
-```
-StoreAppendListExp(exp,key,item string) int
+```text
+storeaddvalueexp('1d', concat('failures:', getSrc('user_id')), '1')
+gte(storegetvalueexp(concat('failures:', getSrc('user_id'))), '3')
 ```
 
-#### 去重LIST取出所有元素(output输出专用)
-```
-StoreGetListLenExp(key string) []string
-```
+## 多天数据
 
-#### 去重LIST取出所有元素(用delimit隔开)
-```
-StoreGetListDelimitExp(key,delimit string) string
-```
+这组函数按事件日期计算日期序号并拼接 key，读取时遍历指定天数；列表跨天去重，数值跨天求和。
 
-#### 去重LIST取出所有元素个数
-```
-StoreGetListLenExp(key string) int
-```
+| 函数 | 参数 | 作用 |
+| --- | --- | --- |
+| `storeappendlistdays(days, key, item)` | 3 | 写入当天列表并返回指定天数的去重长度 |
+| `storegetlistdays(days, key)` | 2 | 读取指定天数的去重列表 |
+| `storegetlistlendays(days, key)` | 2 | 读取指定天数的去重列表长度 |
+| `storegetlistdelimitdays(days, key, separator)` | 3 | 获取指定分隔符连接的去重列表 |
+| `storeaddvaluedays(days, key, value)` | 3 | 增加当天值并返回指定天数的总和 |
+| `storegetvaluedays(days, key)` | 2 | 获取指定天数的总和 |
 
-#### 设置某个KEY的值
-```
-StoreSetValueExp(exp,key,value string) bool
-```
+## 指定数据库
 
-#### 初始化某个key的值（不覆盖已存在值）
-```
-StoreSetNxValueExp(exp,key,value string) bool
-```
+存储函数支持在末尾增加注册的 DB 名称，前提是创建引擎时 `allowDbParam` 为 true，例如 `storegetvalueexp('key', 'redis')`。不指定时使用默认 Row 或 List 数据库。
 
-#### 原子加指定值
-```
-StoreAddValueExp(exp, key string,value int) int
-```
-
-#### 取某个值
-```
-StoreGetValueExp(key string)string
-```
-
-多天数据相关方法 存储时key会加上从1970-01-01到现在的天数
---------------------------------------------------
-#### 去重LIST增加元素
-```
-StoreAppendListDays(days int,key,item string)int
-```
-StoreGetListDays
-
-#### 去重LIST取出所有元素(output输出专用)
-```
-StoreGetListDelimitDays(days int,key string)[]string
-```
-
-#### 去重LIST取出所有元素(用delimit隔开)
-```
-StoreGetListLenDays(days int,key,delimit string) string
-```
-#### 原子加指定值
-```
-StoreAddValueDays(days int,key string, value int) int
-```
-#### 取多天原子加的值合并
-```
-StoreGetValueDays(days int,key string) int
-```
+内置 Redis Pipeline 实现与普通 Redis 的能力不同，尤其读取和返回值；应按具体实现选择函数，不要假设两者语义完全相同。
