@@ -6,10 +6,6 @@ import (
 )
 
 var (
-	//
-	// RowDefault     = "redis"
-	// ListDefault    = "aerospike"
-	// DuplicateStore = "aerospike"
 	RowDefault, ListDefault, DuplicateStore DB
 )
 

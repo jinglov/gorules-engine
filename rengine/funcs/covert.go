@@ -34,7 +34,7 @@ func AddCovert(fun IFun) {
 }
 
 // Len
-// 计算字符串长度
+// 计算字符串的字节数，不是 Unicode 字符数。
 // len('abc') == '3'
 // 这是一个高性能的方法
 // 限制只能有1个参数
@@ -135,7 +135,7 @@ func (Div) Exec(args ...string) string {
 	return False
 }
 
-// Multipy
+// Multiply
 // 乘法
 // multiply('2','3','4') == '24'
 // multiply('10','20','0') == '0'
@@ -285,11 +285,11 @@ func (Lower) Exec(args ...string) string {
 }
 
 // Left
-// 字符串从左边取N个字符，负值为从右边开始数
+// 字符串从左边取 N 个字节；负值表示从右侧去掉对应数量的字节。
 // left('abcdefg' , 2) == 'ab'
 // left('abcdefg' , -2) == 'abcde'
 // left('abcdefg' , 8) == 'abcdefg'
-// left('abcdefg' , -8) == ''
+// left('abcdefg', -8) 返回空字符串。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Left struct{}
@@ -321,11 +321,11 @@ func (Left) Exec(args ...string) string {
 }
 
 // Right
-// 字符串从右边取N个字符，负值为从左边开始数
+// 字符串从右边取 N 个字节；负值表示从左侧去掉对应数量的字节。
 // right('abcdefg' , 2) == 'fg'
 // right('abcdefg' , -2) == 'cdefg'
 // right('abcdefg' , 8) == 'abcdefg'
-// right('abcdefg' , -8) == ''
+// right('abcdefg', -8) 返回空字符串。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Right struct{}
@@ -358,8 +358,8 @@ func (Right) Exec(args ...string) string {
 }
 
 // DtToUnix
-// 把日期时间转换成时间戳，传空时返回当前时间戳
-// dttounix('2019-11-01 12:05:00') == '1572581100'
+// 将日期时间转为 Unix 秒；传空时返回当前时间。
+// 不含时区的日期使用运行环境本地时区解析。
 // 这是一个高性能的方法
 type DtToUnix struct{}
 
@@ -395,8 +395,7 @@ func (DtToUnix) Exec(args ...string) string {
 }
 
 // ToDate
-// 把时间戳转成日期
-// todate('1572581100') == '2019-11-01'
+// 将 Unix 秒转换成本地时区的 YYYY-MM-DD 日期。
 // 这是一个高性能的方法
 // 限制只能有1个参数
 type ToDate struct{}
@@ -421,7 +420,7 @@ func (ToDate) Exec(args ...string) string {
 
 // TrimSpace
 // 字符串两头去空
-// TrimSpace('   abcd    ') == 'abc d'
+// trimspace('   abcd    ') == 'abcd'
 // 这是一个高性能的方法
 // 限制只能有1个参数
 type TrimSpace struct{}
@@ -442,9 +441,7 @@ func (TrimSpace) Exec(args ...string) string {
 	return strings.TrimSpace(args[0])
 }
 
-// Hash
-// 字符串两头去空
-// Hash('12355abefdass') == '0123456789abcdef'
+// Hash 计算字符串的 Murmur3 128 位哈希并返回十六进制结果。
 // 这是一个高性能的方法
 // 限制只能有1个参数
 type Hash struct{}
