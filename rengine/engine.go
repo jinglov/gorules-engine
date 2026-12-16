@@ -25,6 +25,9 @@ type Engine struct {
 	ICacheMap    map[string]funcs.ICache
 }
 
+// Register 向该 Engine 注册一个规则函数。Label 应为小写且在实例内唯一；
+// 名称重复时 panic。函数应同时实现一种执行接口（IDFun、IMFun 或 ISFun），
+// 并在规则加载和并发计算前注册；运行中的解析和计算不会对注册表加读锁。
 func (e *Engine) Register(exec funcs.IFun) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
