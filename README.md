@@ -13,6 +13,32 @@ Go 实时规则引擎，可用于对事件进行字段映射、数据存储、�
   → 同步返回结果，或异步投递到注册的 Output
 ```
 
+## 核心概念
+
+| 概念 | 含义和作用 |
+| --- | --- |
+| 事件（Input） | 一次待处理的数据，包含 `map[string]string`、事件时间戳及处理开始时间。引擎将它依次交给 Saver 和规则处理。 |
+| 数据源名称（`DataSource`） | 创建 `RulesEngine` 时传入的名称，用于区分引擎/数据处理链路、输出和监控。它不是每条事件的 ID；同一个引擎处理的事件通常具有相同名称。 |
+| 字段映射（`DataMapping`） | 将输入字段转换为引擎规则使用的字段名，用来适配不同来源的数据格式。 |
+| Saver | 在规则匹配前按 `Filter` 决定是否执行 `Exec`，可更新存储，并通过 `ResDataKey` 把执行结果写回事件，供后续规则使用。 |
+| 规则（Rule） | 用 `Filter` 判断事件是否命中，并定义 CID、原因码、输出字段、输出目标和去重配置。 |
+| CID（`Cid`） | 数据业务方标识，通常用于区分多租户或不同业务方。规则的 `Cid` 是表达式，计算结果写入输出的 `Cid`，并参与输出去重、标签映射和监控，使这些处理按业务方区分。CID 不是用户 ID；存储访问控制等安全隔离仍需由接入方和基础设施保证。 |
+| 日期（`TheDate` / `thedate`） | 引擎根据事件时间在运行环境本地时区生成的 `YYMMDD` 日期字符串，供当天及多天存储函数构造键、计算日期范围，也传给去重存储。它不直接出现在 `OutputData` 中。 |
+| 原因码（`ReasonCode` / `ReasonExp`） | 用于描述命中的原因。`ReasonCode` 是静态值；`ReasonExp` 是动态表达式，可产生多个原因码；两者同时配置时会分别生成命中结果。 |
+| 输出 key / 类型（`Key` / `KeyType`） | 指明结果关联的对象及其类型，例如用户 ID / `user`、设备 ID / `device`。`OutputRule.Exec` 计算 key，`OutputRule.KeyType` 配置类型；一个命中可以展开成多个 key。 |
+| 输出数据（`OutputData`） | 一条经过输出表达式计算与去重的结果，包含数据源名称、CID、原因码、key、标签和时间戳；`Ext` 来自规则 `Data` 指定的事件字段。 |
+| 输出目标（`SendTo`） | 异步投递时用于查找已注册 Output 的逻辑名称，例如 `file` 或 `risk-kafka`；具体文件路径或 Kafka topic 由 Output 实现决定。 |
+| 去重（`UniqueType` / `Expire`） | 在输出前使用指定存储判断同一日期、CID、key 类型、key 和原因码是否已输出，减少重复结果；实际原子性和过期行为由存储实现决定。未找到对应存储时当前实现直接放行。 |
+| 输出标签（`TagCode` / `IsGlobal`） | `PushMapping` 根据 CID 和原因码映射标签码；`PushGlobal` 用于判断该标签是否为全局标签，供结果消费方区分。 |
+
+### 事件时间与处理时间
+
+`SyncCalculate` 和 `ASyncCalculate` 接收 Unix 秒或毫秒级事件时间戳；映射阶段将其归一化为毫秒并生成 `TheDate`。传入 0 时使用当前时间。内置 JSON 解码器当前返回的时间戳为 0，因此使用它时默认按处理时的当前时间确定日期。
+
+`OutputData` 中的 `DataTimestamp` 是归一化后的事件时间；`StartTimestamp` 是事件进入映射阶段的处理时间；`Timestamp` 和 `EndTimestamp` 在生成输出结果时记录。它们均以 Unix 毫秒表示，用途不同：前者用于区分事件发生时间，后者用于观察处理和输出时刻。
+
+例如：业务输入 `user_id=user-123`，规则令 `Cid` 表达式返回 `'payment'`、原因码为 `HIGH_AMOUNT`、输出 key 为该用户 ID，则结果可以表示为：**数据业务方 `payment` 的用户 `user-123` 命中 `HIGH_AMOUNT`**。不同业务方可使用不同 CID 区分结果和去重范围。
+
 ## 安装与环境
 
 需要 Go 1.26 或更高版本。本仓库在 `go.mod` 中建议使用 `go1.26.12` 工具链。
