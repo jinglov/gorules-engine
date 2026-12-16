@@ -90,10 +90,8 @@ func (re *RulesEngine) StartOutput(rules map[string]*processor.OutputRule, dstor
 	return len(re.outputs.Rules)
 }
 
-// SyncCalculate 同步计算
-// @Params timestamp 数据时间戳
-// @Params m 数据内容
-// @Return 命中结果和错误
+// SyncCalculate 同步处理输入数据，返回命中结果和错误，不调用异步 Output。
+// timestamp 为 Unix 秒或毫秒；m 为输入字段，必须先完成各组件初始化。
 func (re *RulesEngine) SyncCalculate(timestamp int64, m map[string]string) ([]*output.OutputData, error) {
 	if re == nil || re.sources == nil || re.sources.Mapping == nil {
 		return nil, errors.New("source or mapping is nil")
@@ -119,9 +117,8 @@ func (re *RulesEngine) SyncCalculate(timestamp int64, m map[string]string) ([]*o
 	return res, nil
 }
 
-// SyncCalculate 异步计算
-// @Params timestamp 数据时间戳
-// @Params m 数据内容
+// ASyncCalculate 将输入数据送入异步处理通道。timestamp 为 Unix 秒或毫秒；
+// 返回 nil 仅表示消息已入队，不表示规则计算或结果投递已完成。
 func (re *RulesEngine) ASyncCalculate(timestamp int64, m map[string]string) error {
 	if re == nil || re.sources == nil || re.sources.Mapping == nil {
 		return errors.New("source or mapping is nil")

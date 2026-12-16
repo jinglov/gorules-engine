@@ -124,7 +124,7 @@ func (os *Outputs) run(input *channel.Channel) {
 	}
 }
 
-// 处理输出消息，是否扩展成多个，扩展之后把消息发到到sink中
+// ExtractOut 根据输出规则展开 key、检查去重并生成结果；不负责投递结果。
 func (os *Outputs) ExtractOut(msg *channel.Output) (outMsgs []*output.OutputData) {
 	if os == nil {
 		return
@@ -180,7 +180,7 @@ func (os *Outputs) ExtractOut(msg *channel.Output) (outMsgs []*output.OutputData
 	return
 }
 
-// 其中aerospike不能完美支持指定过期时间，redis不能支持根据key找到作弊类型
+// checkReasonCode 使用指定或默认去重存储判断是否输出；不去重或找不到存储时放行。
 func (os *Outputs) checkReasonCode(theDate, cid, keyType, key, reason, uniqueType string, exp int) bool {
 	// 不去重
 	if exp == -1 {

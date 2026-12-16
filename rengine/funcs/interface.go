@@ -15,8 +15,10 @@ type IFun interface {
 	Label() string
 }
 
-// IDFun 是仅依赖字符串参数的函数执行接口。参数按表达式顺序传入，返回值
-// 为字符串；布尔函数应使用 True 和 False。空结果会在解析器中转为 False。
+// IDFun 是 Exec 只接收字符串参数的函数执行接口；实现仍可访问外部资源。
+// 普通函数的参数按表达式顺序传入；同时实现 IOrder 的函数可能收到重排后的
+// 参数或中间结果。返回值为
+// 字符串；布尔函数应使用 True 和 False。空结果会在解析器中转为 False。
 // 实现不应在返回后保留或修改 args；同一实例可能被并发调用。
 type IDFun interface {
 	// Exec 执行函数并返回字符串结果。
@@ -38,8 +40,8 @@ type ISFun interface {
 	Exec(thedate string, args ...string) string
 }
 
-// IHeight 标记无 IO 的低开销函数。解析器可利用该标记调整 IOrder 函数
-// 的参数执行顺序；有 IO 或不可安全提前执行的函数不应实现此接口。
+// IHeight 标记无 IO 的高性能函数，供解析器在处理 IOrder 函数时识别和
+// 优化执行顺序；执行过程中包含 IO 的函数不应实现此接口。
 type IHeight interface {
 	Height()
 }
@@ -47,6 +49,7 @@ type IHeight interface {
 // IOrder 标记允许分组、重排参数并在中间结果确定后短路的函数。
 // 实现应确保部分参数先计算、再与剩余参数合并不会改变结果，不应依赖参数
 // 的副作用或求值顺序。OrderRes 返回可直接终止后续计算的中间结果。
+// IOrder 与 IMustValue 在设计上互斥；注册时不会强制检查，由实现方保证。
 type IOrder interface {
 	// OrderRes 返回无需继续计算剩余参数的结果。
 	OrderRes() string
@@ -69,7 +72,9 @@ type IArgcMin interface {
 	ArgcMin() int
 }
 
-// IMustValue 声明必须为字面量的参数位置，索引从 0 开始，在规则解析时检查。
+// IMustValue 声明必须为固定值（字面量）的参数位置，索引从 0 开始，仅在
+// 规则解析时检查，计算时不再检查。该接口与 IOrder 在设计上互斥；注册时
+// 不会强制检查，实现方应确保不同时实现两者，并返回有效的参数位置。
 type IMustValue interface {
 	MustValue() []int
 }

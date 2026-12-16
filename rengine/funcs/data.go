@@ -38,7 +38,7 @@ func (g GetSrc) Exec(m map[string]string, args ...string) string {
 	return ""
 }
 
-// GetSrc
+// SetSrc
 // 设置当前数据某个key的值
 // setsrc('_spam' , '1') == '1'
 // 这是一个高性能的方法

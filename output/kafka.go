@@ -24,7 +24,8 @@ var _ Output = (*KafkaOutput)(nil)
 
 // NewKafkaOutput creates a synchronous Kafka producer. Sarama handles retries
 // according to config. If config is nil, Sarama defaults are used with
-// acknowledgements from all in-sync replicas. The supplied config is copied.
+// acknowledgements from all in-sync replicas. The supplied config is shallow-copied;
+// nested pointers, maps, and other referenced values may still be shared.
 func NewKafkaOutput(brokers []string, topic string, config *sarama.Config) (*KafkaOutput, error) {
 	if len(brokers) == 0 || topic == "" {
 		return nil, fmt.Errorf("kafka brokers and topic are required")
@@ -46,7 +47,7 @@ func NewKafkaOutput(brokers []string, topic string, config *sarama.Config) (*Kaf
 	return &KafkaOutput{topic: topic, producer: producer}, nil
 }
 
-// Send blocks until Kafka acknowledges the message or Sarama's retries fail.
+// Send waits for the producer result; acknowledgements and retries follow the Sarama configuration.
 func (k *KafkaOutput) Send(data *OutputData) error {
 	if data == nil {
 		return fmt.Errorf("output data is nil")

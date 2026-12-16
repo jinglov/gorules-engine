@@ -28,7 +28,8 @@ func (JsonReport) DecodeReportFromByte(m map[string]string, b []byte) (timestamp
 	return
 }
 
-// 解析json: 不支持array, object仅支持2层嵌套
+// jsonToMap 提取顶层对象及其下一层对象中的字符串、数字和布尔字段；
+// 更深层对象、数组和 null 值会被忽略。嵌套字段名通过下划线连接。
 func jsonToMap(prefixKey string, data map[string]interface{}, m map[string]string, depth int) {
 	for k, v := range data {
 		key := k

@@ -106,7 +106,8 @@ func (ss *Savers) run(input *channel.Channel) {
 	}
 }
 
-// 处理保存的逻辑
+// DoSaver 依次检查 Saver 的过滤条件，执行命中的表达式，并在配置了
+// ResDataKey 且结果有效时将其写回事件，供后续 Saver 和规则使用。
 func (ss *Savers) DoSaver(msg *channel.Input) {
 	if ss == nil {
 		return
