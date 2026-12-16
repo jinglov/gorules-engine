@@ -85,7 +85,8 @@ func NewGaugeVec(namespace, subsystem, name, help string, lables []string) (vec 
 	return
 }
 
-// 用于柱状图，用于跟踪请求耗时，响应大小，服务器端统计区间
+// NewSummaryVec 创建 Prometheus SummaryVec，记录观测值的数量和总和；
+// 当前未配置 Objectives，不输出分位数。
 func NewSummaryVec(namespace, subsystem, name, help string, lables []string) (vec *prometheus.SummaryVec) {
 	registerName(namespace, subsystem, name)
 	vec = prometheus.NewSummaryVec(

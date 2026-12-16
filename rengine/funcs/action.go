@@ -31,11 +31,10 @@ func AddAction(fun IFun) {
 
 // And
 // 逻辑与
-// and('1','1') == '1'
-// and('1','0') == '0'
-// 所有参数只要有一个非，则结果为非
-// 这是一个高性能的方法
-// 这个方法的参数顺序不重要，可以根据参数性能优化顺序
+// and('1','1') 返回 True；任一参数为内部 False 时返回 False。
+// 注意：内部 False 是 "\x00"，不是字符串 "0"。
+// 实现 IHeight，标记为高性能方法。
+// 实现 IOrder，允许对参数分组、重排和短路；不应依赖参数求值顺序。
 type And struct{}
 
 var _ IFun = And{}
@@ -65,11 +64,9 @@ func (And) Exec(args ...string) string {
 
 // Or
 // 逻辑或
-// or('1','0') == '1'
-// or('0','0') == '0'
-// 所有参数只要求一个真，则结果为真
-// 这是一个高性能的方法
-// 这个方法的参数顺序不重要，可以根据参数性能优化顺序
+// 任一参数为内部 True 时返回 True，否则返回内部 False。
+// 实现 IHeight，标记为高性能方法。
+// 实现 IOrder，允许对参数分组、重排和短路；不应依赖参数求值顺序。
 type Or struct{}
 
 var _ IFun = Or{}
@@ -99,11 +96,9 @@ func (Or) Exec(args ...string) string {
 
 // Eq
 // 相等
-// eq('a','b') == '0'
-// eq('a','a') == '1'
-// 判断所有参数是否相等
-// 这是一个高性能的方法
-// 这个方法的参数顺序不重要，可以根据参数性能优化顺序
+// eq('a','b') 返回 False；eq('a','a') 返回 True。
+// 判断所有参数是否相等；实现 IHeight，标记为高性能方法。
+// 参数顺序不影响结果，但该函数未实现 IOrder，不启用参数重排优化。
 type Eq struct{}
 
 var _ IFun = Eq{}
@@ -129,11 +124,9 @@ func (Eq) Exec(args ...string) string {
 
 // Neq
 // 不相等
-// neq('a','a') == '0'
-// neq('a','b') == '1'
-// 所有参数有任何两个不相等
-// 这是一个高性能的方法
-// 这个方法的参数顺序不重要，可以根据参数性能优化顺序
+// neq('a','a') 返回 False；neq('a','b') 返回 True。
+// 规则表达式要求恰好两个参数；实现 IHeight，标记为高性能方法。
+// 参数顺序不影响结果，但该函数未实现 IOrder，不启用参数重排优化。
 type Neq struct{}
 
 var _ IFun = Neq{}
@@ -159,9 +152,7 @@ func (Neq) Exec(args ...string) string {
 
 // Gt
 // 参数1数值大于参数2数值
-// gt('1','2') == '0'
-// gt('2','1') == '1'
-// gt('1','1') == '0'
+// gt('1','2') 和 gt('1','1') 返回 False；gt('2','1') 返回 True。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Gt struct{}
@@ -187,9 +178,7 @@ func (Gt) Exec(args ...string) string {
 
 // Gte
 // 参数1数值大于等于参数2数值
-// gte('1','2') == '0'
-// gte('2','1') == '1'
-// gte('1','1') == '1'
+// gte('1','2') 返回 False；gte('2','1') 和 gte('1','1') 返回 True。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Gte struct{}
@@ -215,9 +204,7 @@ func (Gte) Exec(args ...string) string {
 
 // Lt
 // 参数1数值小于参数2数值
-// lt('1','2') == '1'
-// lt('2','1') == '0'
-// lt('1','1') == '0'
+// lt('1','2') 返回 True；lt('2','1') 和 lt('1','1') 返回 False。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Lt struct{}
@@ -243,9 +230,7 @@ func (Lt) Exec(args ...string) string {
 
 // Lte
 // 参数1数值小于等于参数2数值
-// lte('1','2') == '1'
-// lte('2','1') == '0'
-// lte('1','1') == '1'
+// lte('1','2') 和 lte('1','1') 返回 True；lte('2','1') 返回 False。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Lte struct{}
@@ -271,8 +256,7 @@ func (Lte) Exec(args ...string) string {
 
 // Like
 // 参数1字符串中是否包含参数2
-// like('abc' , 'ab') == '1'
-// like('abc' ,'cd') == '0'
+// like('abc','ab') 返回 True；like('abc','cd') 返回 False。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type Like struct{}
@@ -298,8 +282,7 @@ func (Like) Exec(args ...string) string {
 
 // LikeOr
 // 参数1字符串中是否包含其它参数中的其中一个字符串
-// likeor('abc' , 'a','d','e') == '1'
-// likeor('abc' , 'd','e') == '0'
+// likeor('abc','a','d','e') 返回 True；likeor('abc','d','e') 返回 False。
 // 这是一个高性能的方法
 type LikeOr struct{}
 
@@ -330,8 +313,7 @@ func (LikeOr) Exec(args ...string) string {
 
 // In
 // 参数1，是否包含在其它参数中
-// in('a' , 'a' , 'b' , 'c') == '1'
-// in('a' , 'b' , 'c' , 'e') == '0'
+// in('a','a','b','c') 返回 True；in('a','b','c','e') 返回 False。
 // 这是一个高性能的方法
 type In struct{}
 
@@ -358,8 +340,7 @@ func (In) Exec(args ...string) string {
 
 // NotIn
 // 参数1，是否不在其它参数中
-// notin('a' , 'a' , 'b' , 'c') == '0'
-// notin('a' , 'b' , 'c' , 'e') == '1'
+// notin('a','a','b','c') 返回 False；notin('a','b','c','e') 返回 True。
 // 这是一个高性能的方法
 type NotIn struct{}
 
@@ -384,10 +365,8 @@ func (NotIn) Exec(args ...string) string {
 	return True
 }
 
-// SplitIn
-// 参数1，是否不在其它参数中
-// SplitIn('a' , 'a,b,c') == '0'
-// SplitIn('a' , 'b,c,e') == '1'
+// SplitIn 使用参数 3 分割参数 2，判断结果中是否包含参数 1。
+// splitin('a','a,b,c',',') 返回 True；splitin('a','b,c,e',',') 返回 False。
 // 这是一个高性能的方法
 type SplitIn struct{}
 
@@ -415,9 +394,7 @@ func (SplitIn) Exec(args ...string) string {
 
 // LtVersion
 // 参数1的版本是否比参数2的版本低(只比较前3位)
-// ltversion('2.8.0' , '2.8.1') == '1'
-// ltversion('2.8.0' , '2.8.0') == '0'
-// ltversion('2.8.0.1' , '2.8.0.2') == '0'
+// ltversion('2.8.0','2.8.1') 返回 True；相等版本返回 False。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type LtVersion struct{}
@@ -445,9 +422,7 @@ func (LtVersion) Exec(args ...string) string {
 
 // EqVersion
 // 参数1的版本和参数2的版本是否相等（只比较前3位)
-// eqversion('2.8.0' , '2.8.1') == '0'
-// eqversion('2.8.0' , '2.8.0') == '1'
-// eqversion('2.8.0.1' , '2.8.0.2') == '1'
+// eqversion('2.8.0','2.8.1') 返回 False；前三段相同时返回 True。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type EqVersion struct{}
@@ -475,9 +450,7 @@ func (EqVersion) Exec(args ...string) string {
 
 // GtVersion
 // 参数1的版本是否比参数2的版本高（只比较前3位）
-// gtversion('2.8.0' , '2.8.1') == '0'
-// gtversion('2.8.0' , '2.8.0') == '1'
-// gtversion('2.8.0.1' , '2.8.0.2') == '0'
+// gtversion('2.8.0','2.8.1') 和相等版本均返回 False。
 // 这是一个高性能的方法
 // 限制只能有2个参数
 type GtVersion struct{}
@@ -528,7 +501,7 @@ func versionCompare(a, b string) int8 {
 		}
 		if len(as[i])-len(bs[i]) > 0 { // 2.7.100 > 2.7.4
 			return 1
-		} else if len(as[i])-len(bs[i]) < 0 { // 2.7.4 > 2.7.100
+		} else if len(as[i])-len(bs[i]) < 0 { // 2.7.4 < 2.7.100
 			return -1
 		}
 		if as[i] > bs[i] { // 2.7.9 > 2.7.4

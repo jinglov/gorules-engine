@@ -106,7 +106,7 @@ func (rs *Rules) run(input *channel.Channel) {
 				input.OChan <- out
 				monitor.ChannelVec.Inc("output")
 			}
-			// 处理完所有逻辑，把Input放回对象池复用
+			// 规则阶段已完成，输出消息已入队；将 Input 放回对象池复用。
 			input.Pool.Put(msg)
 		case <-rs.exit:
 			log.Info("rule receive exit chan")
@@ -115,7 +115,7 @@ func (rs *Rules) run(input *channel.Channel) {
 	}
 }
 
-// 处理保存的逻辑
+// DoRuler 对输入执行规则匹配，并为每个命中的原因码构造输出消息。
 func (rs *Rules) DoRuler(msg *channel.Input) (outs []*channel.Output) {
 	if rs == nil {
 		return

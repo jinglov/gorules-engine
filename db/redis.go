@@ -120,6 +120,7 @@ func (as *Redis) UniqueOutput(exp int, theDate, cid, keyType, key, reason string
 	return false
 }
 
+// GetReasonList 尚未实现原因码查询，当前始终返回空列表。
 func (as *Redis) GetReasonList(theDate, cid, keyType, key string) []string {
 	return []string{}
 }

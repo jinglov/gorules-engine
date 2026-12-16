@@ -135,6 +135,7 @@ func (as *RedisP) UniqueOutput(exp int, theDate, cid, keyType, key, reason strin
 	return as.SetNx("data_"+keyType+theDate+cid+key+reason, "", exp)
 }
 
+// GetReasonList 尚未实现原因码查询，当前始终返回空列表。
 func (as *RedisP) GetReasonList(thedate, cid, keyType, key string) []string {
 	return []string{}
 }
