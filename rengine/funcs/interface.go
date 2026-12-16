@@ -6,66 +6,82 @@ import (
 	"time"
 )
 
-// 基本函数需要实现此interface
+// IFun 是规则函数的基本接口。Label 返回注册名称，必须使用小写；解析器会
+// 将表达式中的函数名转为小写。同一个 Engine 内名称不得重复。函数还须实现
+// IDFun、IMFun 或 ISFun 中一种执行接口，通过 Engine.Register 注册。
+// 同一函数实例可能被并发调用，实现应保证并发安全。
 type IFun interface {
-	// 函数名，返回结果全小写
+	// Label 返回小写函数名。
 	Label() string
 }
 
-// 普通函数需要实现此interface
+// IDFun 是仅依赖字符串参数的函数执行接口。参数按表达式顺序传入，返回值
+// 为字符串；布尔函数应使用 True 和 False。空结果会在解析器中转为 False。
+// 实现不应在返回后保留或修改 args；同一实例可能被并发调用。
 type IDFun interface {
-	// 函数执行体
+	// Exec 执行函数并返回字符串结果。
 	Exec(args ...string) string
 }
 
-// 需要把map[string]string传进去的函数需要实现此interface
+// IMFun 是需要访问当前事件字段的函数执行接口。m 属于当前事件，允许
+// 读取或按函数语义修改；调用返回后不得继续持有或异步修改 m 或 args，
+// 因为事件数据和解析器对象会被复用。
 type IMFun interface {
 	// 函数执行体
 	Exec(m map[string]string, args ...string) string
 }
 
-// 需要把thedate传进去的函数，需要实现此interface。一般在数据库操作中会用到
+// ISFun 是需要事件日期的函数执行接口。thedate 格式为本地日期 YYMMDD，
+// 通常用于带日期的存储键；实现不应在返回后持有或修改 args。
 type ISFun interface {
 	// 函数执行体
 	Exec(thedate string, args ...string) string
 }
 
-// 高速方法需要实现此interface，高速方法指没有IO操作的各种方法
+// IHeight 标记无 IO 的低开销函数。解析器可利用该标记调整 IOrder 函数
+// 的参数执行顺序；有 IO 或不可安全提前执行的函数不应实现此接口。
 type IHeight interface {
 	Height()
 }
 
-// 参数顺序可变，并且可以优先执行高效率的方法
+// IOrder 标记允许分组、重排参数并在中间结果确定后短路的函数。
+// 实现应确保部分参数先计算、再与剩余参数合并不会改变结果，不应依赖参数
+// 的副作用或求值顺序。OrderRes 返回可直接终止后续计算的中间结果。
 type IOrder interface {
-	// 如果当前结果和这个结果相等，则没必要执行后续的参数了。
+	// OrderRes 返回无需继续计算剩余参数的结果。
 	OrderRes() string
 }
 
-// 指定参数个数需要实现此interface
+// IArgc 声明固定参数个数，用于解析和执行时检查。若同时实现 IDb 且
+// Engine.AllowDbParam 为 true，还允许在末尾增加一个数据库名称参数。
 type IArgc interface {
 	// 返回参数个数
 	Argc() int
 }
 
-// 指定参数个数为几种
+// IArgcs 声明允许的参数个数集合，在规则解析时检查。
 type IArgcs interface {
 	Argcs() []int
 }
 
-// 最少参数个数
+// IArgcMin 声明最少参数个数，在规则解析时检查。
 type IArgcMin interface {
 	ArgcMin() int
 }
 
-// 哪些参数必须为固定值
+// IMustValue 声明必须为字面量的参数位置，索引从 0 开始，在规则解析时检查。
 type IMustValue interface {
 	MustValue() []int
 }
 
+// ICache 标记可按函数名和参数缓存结果的函数。仅在 Engine 启用 storeCache
+// 时生效，缓存存放于当前事件 map；实现应确保同一事件中相同参数的结果稳定。
 type ICache interface {
 	Cache()
 }
 
+// IDb 标记支持可选数据库名称参数的存储函数；仅当 Engine.AllowDbParam
+// 为 true 时，固定参数函数才允许在末尾多传一个数据库名称。
 type IDb interface {
 	DbFunc()
 }
